@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# 个人数据模板（发布仓库只允许空白示例模板）
+templates/*.xlsx
+!templates/模板示例.xlsx
+
+# 编辑器/临时
+.~*
+*.swp

@@ -1,0 +1,105 @@
+// Resume Lite helpers：字段标签提取、语义推断、值校验、日期归一。
+// 无任何 AI/网络逻辑。content.js 与 popup.js 共用。
+
+(function attachResumeLiteHelpers(globalScope) {
+  const FIELD_SEMANTICS = [
+    { type: "pinyin", keywords: ["拼音", "pinyin"] },
+    { type: "email", keywords: ["邮箱", "email", "e-mail", "mail"] },
+    { type: "phone", keywords: ["手机", "电话", "联系方式", "mobile", "phone", "联系电话"] },
+    { type: "gender", keywords: ["性别", "gender"] },
+    { type: "birth_date", keywords: ["出生日期", "生日", "birth", "出生年月"] },
+    { type: "name", keywords: ["姓名", "name", "realname"] },
+    { type: "id_number", keywords: ["身份证", "证件号码", "证件号", "idnumber", "身份证号"] },
+    { type: "hometown", keywords: ["籍贯", "生源地", "nativeplace", "hometown"] },
+    { type: "region", keywords: ["国家/地区", "国家地区", "country", "region", "地区"] },
+    { type: "school", keywords: ["学校", "院校", "大学", "学院", "school", "university"] },
+    { type: "major", keywords: ["专业", "major"] },
+    { type: "degree", keywords: ["学历", "学位", "培养层次", "degree"] },
+    { type: "company", keywords: ["公司", "工作单位", "实习单位", "所在单位", "单位名称", "雇主", "employer", "company"] },
+    { type: "position", keywords: ["职位", "岗位", "职务", "职称", "jobtitle", "position"] },
+    { type: "department", keywords: ["部门", "department", "dept"] },
+    { type: "referee", keywords: ["证明人", "推荐人", "介绍人", "referee", "reference"] }
+  ];
+
+  // 语义匹配时如果目标标签含这些词，视为不同字段（姓名 vs 姓名拼音/英文）
+  const SEMANTIC_NEGATIVES = /拼音|pinyin|英文|english|缩略|缩写|首字母|全拼|简拼/;
+
+  function normalizeText(value) {
+    return String(value ?? "")
+      .toLowerCase()
+      .replace(/[\s:：*（）()【】\[\]\-_/.]+/g, "");
+  }
+
+  function inferFieldSemantic(field) {
+    const haystack = normalizeText([
+      field?.label, field?.placeholder, field?.name, field?.idAttr, field?.ariaLabel
+    ].filter(Boolean).join(" "));
+    return FIELD_SEMANTICS.find((item) => item.keywords.some((keyword) => haystack.includes(normalizeText(keyword))))?.type || "";
+  }
+
+  // 按钮条目（key）是否与页面字段匹配：语义一致优先，其次文本包含
+  function keyMatchesField(key, group, field) {
+    const normKey = normalizeText(key);
+    const normGroup = normalizeText(group);
+    const normLabel = normalizeText([
+      field?.label, field?.placeholder, field?.name, field?.idAttr, field?.ariaLabel
+    ].filter(Boolean).join(" "));
+    if (!normLabel || !normKey) return false;
+
+    const keySemantic = inferFieldSemantic({ label: key });
+    const fieldSemantic = inferFieldSemantic(field);
+    if (normKey !== normLabel && SEMANTIC_NEGATIVES.test(normLabel)) return false;
+    // 「最近毕业专业」「最高专业」等汇总字段不是教育段专业：major 语义拒绝此类修饰 label
+    if (keySemantic === "major" && normKey !== normLabel && /最近|最高/.test(normLabel)) return false;
+    if (keySemantic && fieldSemantic === keySemantic) {
+      return true;
+    }
+    if (normLabel.includes(normKey) || normKey.includes(normLabel)) return true;
+    if (normGroup && normGroup.includes(normLabel)) return true;
+    return false;
+  }
+
+  // 值是否适合该控件（select 需有匹配选项；邮箱/手机做基本格式校验）
+  function isValueValidForField(field, value) {
+    const text = String(value ?? "").trim();
+    if (!text) return false;
+    if (field?.inputType === "select" && Array.isArray(field?.options) && field.options.length) {
+      return field.options.some((option) => normalizeText(option) === normalizeText(text));
+    }
+    if (field?.inputType === "radio" && Array.isArray(field?.options) && field.options.length) {
+      return field.options.some((option) => normalizeText(option) === normalizeText(text));
+    }
+    const semantic = inferFieldSemantic(field);
+    switch (semantic) {
+      case "email":
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
+      case "phone":
+        return /[+\d][\d\s-]{6,}/.test(text);
+      case "birth_date":
+        return /(\d{4}[-/.年]\d{1,2}([-/.\月]\d{1,2}日?)?)/.test(text);
+      case "gender":
+        return /(男|女|male|female)/i.test(text);
+      case "id_number":
+        return /^[0-9xX]{8,18}$/.test(text.replace(/\s/g, ""));
+      case "name":
+        return text.length <= 30 && !/@/.test(text) && !/\d{5,}/.test(text);
+      default:
+        return true;
+    }
+  }
+
+  // "2005.08.17" / "2026-9" → "2026-09-01"（type=date/month 控件用）
+  function normalizeDateValue(value) {
+    const match = String(value ?? "").trim().match(/^(\d{4})[.年/-](\d{1,2})(?:[.月/-](\d{1,2}))?/);
+    if (!match) return value;
+    const month = String(match[2]).padStart(2, "0");
+    const day = match[3] ? String(match[3]).padStart(2, "0") : "01";
+    return `${match[1]}-${month}-${day}`;
+  }
+
+  const helpers = { normalizeText, inferFieldSemantic, keyMatchesField, isValueValidForField, normalizeDateValue };
+  globalScope.ResumeLiteHelpers = helpers;
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = helpers;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this);

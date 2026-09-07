@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Resume Lite",
+  "version": "1.0.6",
+  "description": "Excel 简历数据一键点填网申表单",
+  "permissions": ["storage", "scripting", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "action": {
+    "default_title": "Resume Lite",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["helpers.js", "xlsx.full.min.js", "content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ]
+}

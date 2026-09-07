@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Lite</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Resume Lite</p>
+          <h1>简历点填</h1>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="float-btn" type="button" title="在网页里弹出可拖拽浮层">浮层</button>
+          <button class="primary" id="import-btn" type="button">导入 Excel</button>
+        </div>
+      </header>
+      <input id="file-input" type="file" accept=".xlsx,.csv" hidden>
+      <p class="status" id="status" hidden></p>
+      <div class="groups" id="groups"></div>
+      <p class="tip" id="empty-tip">还没有简历数据。点右上角「导入 Excel」，选择模板（A列=分组，B列=字段名，C列=值），然后到网申页面点每条右边的「填写」。</p>
+    </main>
+    <script src="xlsx.full.min.js"></script>
+    <script src="helpers.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
