@@ -1,9 +1,9 @@
-// Resume Lite 面板：导入 Excel 模板 + 条目列表（左标签右填写按钮）
+// 简历资料网申表单一键点填小助手 面板：导入 Excel 模板 + 条目列表（左标签右填写按钮）
 const elements = {};
 
 document.addEventListener("DOMContentLoaded", () => {
   bootstrap().catch((error) => {
-    console.error("Resume Lite init failed:", error);
+    console.error("简历资料网申表单一键点填小助手 init failed:", error);
     showStatus(`初始化失败：${error.message}`, "err");
   });
 });
@@ -27,7 +27,7 @@ async function bootstrap() {
       return;
     }
     try {
-      await sendToTab(tab.id, { type: "TOGGLE_FLOAT" });
+      await sendToTab(tab.id, { type: "SHOW_FLOAT" });
       window.close();
     } catch (error) {
       showStatus("浮层打开失败：" + error.message, "err");
@@ -48,7 +48,7 @@ async function bootstrap() {
     const tab = await findPageTab();
     if (tab?.id) {
       try {
-        await sendToTab(tab.id, { type: "TOGGLE_FLOAT" });
+        await sendToTab(tab.id, { type: "SHOW_FLOAT" });
         window.close();
         return;
       } catch { /* 页面不可注入/无页面：留在弹窗，可手动点「浮层」 */ }

@@ -1,4 +1,4 @@
-// Resume Lite content script：扫描表单字段、接收「填写」请求填入值。
+// 简历资料网申表单一键点填小助手 content script：扫描表单字段、接收「填写」请求填入值。
 // 浏览器扩展：扫描页面表单，按模板条目逐项点填。数据不离开本机。
 (() => {
   const state = { filledFieldIds: new Set() };
@@ -6,6 +6,13 @@
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type === "TOGGLE_FLOAT") {
       toggleFloat()
+        .then((result) => sendResponse(result))
+        .catch((error) => sendResponse({ ok: false, reason: String(error?.message || error) }));
+      return true;
+    }
+    if (message?.type === "SHOW_FLOAT") {
+      // 幂等开浮层：已有则不动（点图标/浮层按钮 = 保证浮层在，绝不再触发消失）
+      showFloat()
         .then((result) => sendResponse(result))
         .catch((error) => sendResponse({ ok: false, reason: String(error?.message || error) }));
       return true;
@@ -25,6 +32,15 @@
   });
 
   // ---------- 字段扫描 ----------
+  // 用户最后点过的输入框（focusin 记录）：popup 打开/SPA 重渲染会抢走页面焦点，
+  // activeElement 不可靠，「选哪里填哪里」靠这条记录，而不是填按钮那一刻的焦点
+  let lastFocused = null;
+  document.addEventListener("focusin", (event) => {
+    const target = event.target;
+    if (target instanceof Element && isFillableElement(target) && !target.closest(`#${FLOAT_ID}`)) {
+      lastFocused = target;
+    }
+  }, true);
   function isVisible(element) {
     if (!(element instanceof HTMLElement)) return false;
     return !!(element.offsetWidth || element.offsetHeight || element.getClientRects().length);
@@ -177,18 +193,27 @@
   }
 
   async function fillValue(group, key, value) {
-    // 焦点优先：用户先点过目标输入框再点「填写」→ 直接填焦点所在的框
-    const focused = document.activeElement;
+    // 选哪里填哪里：优先用 focusin 记录的「用户最后点的输入框」（记录比 activeElement 可靠——
+    // popup 打开会抢走网页焦点、SPA 重渲染会换掉元素，但记录仍指向用户真正选的那个框）
+    const lastTarget = lastFocused?.isConnected ? lastFocused : null;
+    const focused = (lastTarget && isFillableElement(lastTarget) && !lastTarget.closest(`#${FLOAT_ID}`))
+      ? lastTarget
+      : document.activeElement;
     if (focused && isFillableElement(focused) && !focused.closest(`#${FLOAT_ID}`)) {
       const field = elementToField(focused);
-      if (ResumeLiteHelpers.isValueValidForField(field, value)) {
-        const ok = setElementValue(field.element, value);
-        if (ok) {
-          state.filledFieldIds.add(fieldKey(field));
-          return { ok: true, label: field.label || key, focused: true };
+      const focusedElement = extractElement(field);
+      // 焦点框已有值 → 不覆盖（红线），落回扫描匹配填别的框
+      if (!hasExistingValue(focusedElement)) {
+        if (ResumeLiteHelpers.isValueValidForField(field, value)) {
+          const ok = setElementValue(field.element, value);
+          if (ok) {
+            state.filledFieldIds.add(fieldKey(field));
+            lastFocused = null; // 用完即弃：一次一填，防止后续条目全被吸到同一个框
+            return { ok: true, label: field.label || key, focused: true };
+          }
         }
+        return { ok: false, reason: `「${key}」的值与当前框不匹配` };
       }
-      return { ok: false, reason: `「${key}」的值与当前框不匹配` };
     }
 
     const fields = scanFields();
@@ -273,6 +298,12 @@
       #${FLOAT_ID} .rl-empty{padding:12px;color:#6b7280;text-align:center}`;
   }
 
+  async function showFloat() {
+    const float = document.getElementById(FLOAT_ID);
+    if (float) return { ok: true, already: true };
+    return toggleFloat();
+  }
+
   async function toggleFloat() {
     let float = document.getElementById(FLOAT_ID);
     if (float) {
@@ -288,7 +319,7 @@
     float = document.createElement("div");
     float.id = FLOAT_ID;
     float.innerHTML = `
-      <div class="rl-head"><span>Resume Lite</span><span class="rl-actions">
+      <div class="rl-head"><span>简历点填</span><span class="rl-actions">
         <button class="rl-import" type="button" title="重新导入 Excel 模板">导入</button>
         <button class="rl-close" type="button" aria-label="关闭">×</button></span></div>
       <div class="rl-body"></div>`;

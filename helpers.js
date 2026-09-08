@@ -1,4 +1,4 @@
-// Resume Lite helpers：字段标签提取、语义推断、值校验、日期归一。
+// 简历资料网申表单一键点填小助手 helpers：字段标签提取、语义推断、值校验、日期归一。
 // 无任何 AI/网络逻辑。content.js 与 popup.js 共用。
 
 (function attachResumeLiteHelpers(globalScope) {
@@ -12,7 +12,8 @@
     { type: "id_number", keywords: ["身份证", "证件号码", "证件号", "idnumber", "身份证号"] },
     { type: "hometown", keywords: ["籍贯", "生源地", "nativeplace", "hometown"] },
     { type: "region", keywords: ["国家/地区", "国家地区", "country", "region", "地区"] },
-    { type: "school", keywords: ["学校", "院校", "大学", "学院", "school", "university"] },
+    { type: "college", keywords: ["学院", "院系", "college", "faculty"] },
+    { type: "school", keywords: ["学校", "院校", "大学", "school", "university"] },
     { type: "major", keywords: ["专业", "major"] },
     { type: "degree", keywords: ["学历", "学位", "培养层次", "degree"] },
     { type: "company", keywords: ["公司", "工作单位", "实习单位", "所在单位", "单位名称", "雇主", "employer", "company"] },
@@ -48,6 +49,13 @@
 
     const keySemantic = inferFieldSemantic({ label: key });
     const fieldSemantic = inferFieldSemantic(field);
+    // 拼音与中文名严格互斥：姓名拼音条目只命中拼音字段；中文姓名绝不碰拼音字段（防子串兜底误填）
+    if (keySemantic === "pinyin" || fieldSemantic === "pinyin") {
+      return keySemantic === "pinyin" && fieldSemantic === "pinyin";
+    }
+    // 父母字段与普通字段严格互斥：姓名/手机/政治面貌等语义会撞父亲/母亲同名字段，双向拦截
+    const FAMILY_RE = /父亲|母亲/;
+    if (FAMILY_RE.test(normKey) !== FAMILY_RE.test(normLabel)) return false;
     if (normKey !== normLabel && SEMANTIC_NEGATIVES.test(normLabel)) return false;
     // 「最近毕业专业」「最高专业」等汇总字段不是教育段专业：major 语义拒绝此类修饰 label
     if (keySemantic === "major" && normKey !== normLabel && /最近|最高/.test(normLabel)) return false;

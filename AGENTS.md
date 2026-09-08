@@ -1,4 +1,4 @@
-# AGENTS.md — Resume Lite
+# AGENTS.md — 简历资料网申表单一键点填小助手
 
 浏览器扩展：把简历 Excel 导入插件，在网申页面逐条点「填写」按钮填表。数据只在本机处理，不覆盖已填字段，不自动提交。任何 Agent（Hermes / Claude Code / Codex / OpenCode）在本仓库工作时请遵守本文。
 
