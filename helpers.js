@@ -1,4 +1,4 @@
-// 网申表单一键点填·飞雷神螺旋闪光超轮舞式 helpers：字段标签提取、语义推断、值校验、日期归一。
+// 黄金闪点·一念万表单填毕式 helpers：字段标签提取、语义推断、值校验、日期归一。
 // 无任何 AI/网络逻辑。content.js 与 popup.js 共用。
 
 (function attachResumeLiteHelpers(globalScope) {
