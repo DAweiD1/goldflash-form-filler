@@ -214,6 +214,8 @@
   // ---------- 浮层内导入 ----------
   // SheetJS（xlsx.full.min.js）随 content script 注入，XLSX 可直接使用（MV3 CSP 禁止 eval 加载源码）
   function parseTemplateWorkbook(buffer) {
+    // 老页面在扩展更新前打开时 content script 可能没有 SheetJS（兜底注入补齐后也需要硬刷新页面）
+    if (typeof XLSX === "undefined") throw new Error("Excel 解析库未加载，请刷新页面后重试。");
     const workbook = XLSX.read(buffer, { type: "array" });
     const sheetName = workbook.SheetNames[0];
     if (!sheetName) throw new Error("文件里没有工作表。");

@@ -141,7 +141,7 @@ async function sendToTab(tabId, message) {
   } catch {
     await chrome.scripting.executeScript({
       target: { tabId },
-      files: ["helpers.js", "content.js"]
+      files: ["helpers.js", "xlsx.full.min.js", "content.js"]
     });
     return await chrome.tabs.sendMessage(tabId, message);
   }
