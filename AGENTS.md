@@ -125,6 +125,6 @@
 
 ## 发布注意
 
-- 版本号在 manifest 的 `version` 字段；README/AGENTS 同步更新
+- 版本号在 manifest 的 `version` 字段；**每次 bump 必须同步 `name` 末尾的版本后缀（如「…填毕式 v1.0.10」）**，README/AGENTS 同步更新
 - `templates/` 只放空白示例模板；提交前 `git status` 检查无个人数据文件
 - 自检：`node verify_lite.js` 通过后提交
