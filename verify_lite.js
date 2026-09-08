@@ -1,4 +1,4 @@
-// 简历资料网申表单一键点填小助手 自检：helpers 匹配逻辑（node verify_lite.js）
+// 网申表单一键点填·飞雷神螺旋闪光超轮舞式 自检：helpers 匹配逻辑（node verify_lite.js）
 const assert = require("node:assert/strict");
 const H = require("./helpers.js");
 

@@ -1,12 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "简历资料网申表单一键点填小助手",
-  "version": "1.0.8",
+  "name": "网申表单一键点填·飞雷神螺旋闪光超轮舞式",
+  "version": "1.0.9",
   "description": "Excel 简历数据一键点填网申表单",
   "permissions": ["storage", "scripting", "tabs"],
   "host_permissions": ["<all_urls>"],
   "action": {
-    "default_title": "简历资料网申表单一键点填小助手",
+    "default_title": "网申表单一键点填·飞雷神螺旋闪光超轮舞式",
     "default_popup": "popup.html"
   },
   "content_scripts": [

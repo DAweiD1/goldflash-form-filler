@@ -1,9 +1,9 @@
-// 简历资料网申表单一键点填小助手 面板：导入 Excel 模板 + 条目列表（左标签右填写按钮）
+// 网申表单一键点填·飞雷神螺旋闪光超轮舞式 面板：导入 Excel 模板 + 条目列表（左标签右填写按钮）
 const elements = {};
 
 document.addEventListener("DOMContentLoaded", () => {
   bootstrap().catch((error) => {
-    console.error("简历资料网申表单一键点填小助手 init failed:", error);
+    console.error("网申表单一键点填·飞雷神螺旋闪光超轮舞式 init failed:", error);
     showStatus(`初始化失败：${error.message}`, "err");
   });
 });
