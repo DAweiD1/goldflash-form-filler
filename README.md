@@ -64,6 +64,8 @@ node verify_lite.js   # 字段匹配逻辑自检
 | `content.js` | 页面扫描、浮层、点填逻辑 |
 | `popup.html/js/css` | 工具栏弹窗（导入入口） |
 | `xlsx.full.min.js` | Excel 解析（SheetJS，仅本机解析） |
+| `verify_lite.js` | 字段匹配逻辑自检脚本 |
+| `icons/` | 工具栏扩展图标 |
 | `templates/模板示例.xlsx` | 空白模板结构 |
 
 为其他 Agent（Hermes / Claude Code / Codex / OpenCode）准备的协作规范见 `AGENTS.md`。
