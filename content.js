@@ -36,9 +36,14 @@
   // activeElement 不可靠，「选哪里填哪里」靠这条记录，而不是填按钮那一刻的焦点
   let lastFocused = null;
   document.addEventListener("focusin", (event) => {
-    const target = event.target;
+    // composedPath[0]：穿透 shadow DOM（网申站常用 web components，event.target 会被重定向成 host）
+    const target = event.composedPath?.()[0] || event.target;
     if (target instanceof Element && isFillableElement(target) && !target.closest(`#${FLOAT_ID}`)) {
       lastFocused = target;
+      // 「选哪里填哪里」必须可见：浮层状态栏实时显示当前点选的框，杜绝「不知道会填哪」
+      if (document.getElementById(FLOAT_ID)) {
+        showFloatStatus(`当前点选框：${sanitizeLabel(getFieldLabel(target)) || "（未识别字段名）"}，点「填写」只填这里`, "");
+      }
     }
   }, true);
   function isVisible(element) {
@@ -193,27 +198,29 @@
   }
 
   async function fillValue(group, key, value) {
-    // 选哪里填哪里：优先用 focusin 记录的「用户最后点的输入框」（记录比 activeElement 可靠——
-    // popup 打开会抢走网页焦点、SPA 重渲染会换掉元素，但记录仍指向用户真正选的那个框）
-    const lastTarget = lastFocused?.isConnected ? lastFocused : null;
-    const focused = (lastTarget && isFillableElement(lastTarget) && !lastTarget.closest(`#${FLOAT_ID}`))
-      ? lastTarget
-      : document.activeElement;
+    const text = String(value ?? "").trim();
+    if (!text) return { ok: false, reason: `「${key}」没有值，无法填写` };
+    // 选哪里填哪里：只认 focusin 记录的「用户最后点的输入框」。activeElement 不能当指定信号——
+    // 它是陈旧状态（页面无焦点/SPA 重渲染后指向早已离开的框），拿它兜底会把值填进别的框
+    const focused = lastFocused?.isConnected ? lastFocused : null;
+    // 用完即弃：一条「填写」只消费一次点选（防止后续条目全被吸到同一个框）
+    if (focused) lastFocused = null;
     if (focused && isFillableElement(focused) && !focused.closest(`#${FLOAT_ID}`)) {
       const field = elementToField(focused);
       const focusedElement = extractElement(field);
-      // 焦点框已有值 → 不覆盖（红线），落回扫描匹配填别的框
-      if (!hasExistingValue(focusedElement)) {
-        if (ResumeLiteHelpers.isValueValidForField(field, value)) {
-          const ok = setElementValue(field.element, value);
-          if (ok) {
-            state.filledFieldIds.add(fieldKey(field));
-            lastFocused = null; // 用完即弃：一次一填，防止后续条目全被吸到同一个框
-            return { ok: true, label: field.label || key, focused: true };
-          }
-        }
-        return { ok: false, reason: `「${key}」的值与当前框不匹配` };
+      // 用户点选了框 = 明确指定目标：只填这个框，不落回扫描（扫描会把值填进页面上另一个「长得像」的框）
+      // 焦点框已有值 → 不覆盖（红线），但必须明说，绝不静默转填别处
+      if (hasExistingValue(focusedElement)) {
+        return { ok: false, reason: `当前点选框「${field.label || key}」已有内容，不覆盖。请手动清空该框后再点填写` };
       }
+      // 用户手点过框 = 明确指定，不匹配语义也直接填（v1.0.12 起去掉二次确认）
+      if (!ResumeLiteHelpers.isValueValidForField(field, value)) {
+        return { ok: false, reason: `「${key}」的值与当前点选框「${field.label || key}」不匹配，未填写` };
+      }
+      const ok = setElementValue(field.element, value);
+      if (!ok) return { ok: false, reason: `当前点选框「${field.label || key}」无法接受该值` };
+      state.filledFieldIds.add(fieldKey(field));
+      return { ok: true, label: field.label || key, focused: true };
     }
 
     const fields = scanFields();

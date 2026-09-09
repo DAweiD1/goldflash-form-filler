@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "黄金闪点·一念万表单填毕式 v1.0.10",
-  "version": "1.0.10",
+  "name": "黄金闪点·一念万表单填毕式 v1.0.12",
+  "version": "1.0.12",
   "description": "把 Excel 简历数据一键点填进任意网申表单。逐栏点选、绝不乱填，黄金闪点，一念填毕。",
   "icons": {
     "16": "icons/icon16.png",
