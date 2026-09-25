@@ -56,6 +56,9 @@
     // 父母字段与普通字段严格互斥：姓名/手机/政治面貌等语义会撞父亲/母亲同名字段，双向拦截
     const FAMILY_RE = /父亲|母亲/;
     if (FAMILY_RE.test(normKey) !== FAMILY_RE.test(normLabel)) return false;
+    // 紧急联络人字段同理：紧急联络人姓名/手机号会撞本人姓名/手机（name/phone 语义），双向拦截
+    const EMERGENCY_RE = /紧急|联络人|联系人/;
+    if (EMERGENCY_RE.test(normKey) !== EMERGENCY_RE.test(normLabel)) return false;
     if (normKey !== normLabel && SEMANTIC_NEGATIVES.test(normLabel)) return false;
     // 「最近毕业专业」「最高专业」等汇总字段不是教育段专业：major 语义拒绝此类修饰 label
     if (keySemantic === "major" && normKey !== normLabel && /最近|最高/.test(normLabel)) return false;
