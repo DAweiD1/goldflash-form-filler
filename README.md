@@ -45,6 +45,11 @@
 4. **想填特定位置**：先点一下页面里的目标输入框，再点「填写」→ 填到那个框
 5. 再点一次图标关闭浮层
 
+### 填写前后可以搭配的工具
+
+- **填写前**　如果用[全知领域知识库](https://github.com/DAweiD1/CarryMind)保存经历，从「工作与实习 → 求职材料」选出确认过的条目，手动填入 Excel。知识库与插件之间不会自动同步。
+- **投递后**　可另用 [mail-skill](https://github.com/DAweiD1/mail-skill) 检索笔试和面试通知，再用 [apple-calendar-skill](https://github.com/DAweiD1/apple-calendar-skill) 核对时间并写入日历。邮箱和日历权限由各自工具管理。
+
 ## 隐私
 
 - 所有数据保存在浏览器本地（`chrome.storage.local`），不经过任何服务器
