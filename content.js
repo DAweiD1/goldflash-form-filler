@@ -93,6 +93,19 @@
     return element.getAttribute("placeholder")?.trim() || "";
   }
 
+  // 单选组题干：radio 的 <label> 往往只包住单个选项（如 Permanent），
+  // 直接 getFieldLabel 会拿到选项名而不是题干。优先向上找 .control-label / legend。
+  function getRadioGroupLabel(element) {
+    const item = element.closest(".form-item, .form-group, fieldset, .control-group, .question");
+    const label = item?.querySelector?.(".control-label, legend, .form-label, .question-label");
+    const text = sanitizeLabel(label?.textContent);
+    if (text) return text;
+    // 兜底：单选列表的上一个兄弟节点通常是题干
+    const list = element.closest("ul, .check-list, .radio-group");
+    const prevText = sanitizeLabel(list?.previousElementSibling?.textContent);
+    return prevText && prevText.length < 120 ? prevText : "";
+  }
+
   function hasExistingValue(element) {
     if (element instanceof HTMLSelectElement) {
       if (element.selectedIndex < 0) return false;
@@ -118,7 +131,7 @@
         const radios = candidates.filter((c) => c instanceof HTMLInputElement && c.type === "radio" && (c.name || `__radio__${index}`) === groupName);
         fields.push({
           element: { kind: "radio", elements: radios },
-          label: getFieldLabel(element),
+          label: getRadioGroupLabel(element) || getFieldLabel(element),
           placeholder: "",
           name: groupName,
           idAttr: "",

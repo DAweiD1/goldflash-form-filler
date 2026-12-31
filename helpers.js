@@ -4,26 +4,36 @@
 (function attachResumeLiteHelpers(globalScope) {
   const FIELD_SEMANTICS = [
     { type: "pinyin", keywords: ["拼音", "pinyin"] },
-    { type: "email", keywords: ["邮箱", "email", "e-mail", "mail"] },
-    { type: "phone", keywords: ["手机", "电话", "联系方式", "mobile", "phone", "联系电话"] },
+    { type: "email", keywords: ["邮箱", "email", "e-mail", "mail", "emailaddress"] },
+    { type: "phone", keywords: ["手机", "电话", "联系方式", "mobile", "phone", "联系电话", "contactnumber", "primarycontactnumber"] },
     { type: "gender", keywords: ["性别", "gender"] },
-    { type: "birth_date", keywords: ["出生日期", "生日", "birth", "出生年月"] },
+    { type: "birth_date", keywords: ["出生日期", "生日", "birth", "出生年月", "dateofbirth", "dob"] },
+    { type: "prefix", keywords: ["prefix", "salutation", "称谓"] },
+    { type: "first_name", keywords: ["firstname", "givenname", "legalfirstname"] },
+    { type: "last_name", keywords: ["lastname", "familyname", "surname", "legallastname"] },
+    { type: "chinese_name", keywords: ["chinesename", "中文姓名", "中文名"] },
+    { type: "preferred_name", keywords: ["preferredname", "英文名", "常用名"] },
     { type: "name", keywords: ["姓名", "name", "realname"] },
     { type: "id_number", keywords: ["身份证", "证件号码", "证件号", "idnumber", "身份证号"] },
     { type: "hometown", keywords: ["籍贯", "生源地", "nativeplace", "hometown"] },
-    { type: "region", keywords: ["国家/地区", "国家地区", "country", "region", "地区"] },
+    { type: "region", keywords: ["国家/地区", "国家地区", "country", "region", "地区", "citizenship", "nationality"] },
     { type: "college", keywords: ["学院", "院系", "college", "faculty"] },
-    { type: "school", keywords: ["学校", "院校", "大学", "school", "university"] },
+    { type: "school_other", keywords: ["institutionothers", "其他院校", "其他学校"] },
+    { type: "school", keywords: ["学校", "院校", "大学", "school", "university", "institution", "universityname"] },
     { type: "major", keywords: ["专业", "major"] },
-    { type: "degree", keywords: ["学历", "学位", "培养层次", "degree"] },
-    { type: "company", keywords: ["公司", "工作单位", "实习单位", "所在单位", "单位名称", "雇主", "employer", "company"] },
-    { type: "position", keywords: ["职位", "岗位", "职务", "职称", "jobtitle", "position"] },
-    { type: "department", keywords: ["部门", "department", "dept"] },
-    { type: "referee", keywords: ["证明人", "推荐人", "介绍人", "referee", "reference"] }
+    { type: "degree", keywords: ["学历", "学位", "培养层次", "degree", "highestlevelofeducation", "educationlevel"] },
+    { type: "company", keywords: ["公司", "工作单位", "实习单位", "所在单位", "单位名称", "雇主", "employer", "company", "employername"] },
+    { type: "position", keywords: ["职位", "岗位", "职务", "职称", "jobtitle", "position", "positiontitle"] },
+    { type: "department", keywords: ["部门", "department", "dept", "division"] },
+    { type: "referee", keywords: ["证明人", "推荐人", "介绍人", "referee", "reference"] },
+    { type: "business_second", keywords: ["secondmostpreferredbusiness", "secondpreferredbusiness", "第二志愿业务", "次选业务"] },
+    { type: "business_first", keywords: ["mostpreferredbusiness", "firstpreferredbusiness", "第一志愿业务", "首选业务"] },
+    { type: "english_test", keywords: ["ielts", "toefl", "tofel", "雅思", "托福"] }
   ];
 
-  // 语义匹配时如果目标标签含这些词，视为不同字段（姓名 vs 姓名拼音/英文）
-  const SEMANTIC_NEGATIVES = /拼音|pinyin|英文|english|缩略|缩写|首字母|全拼|简拼/;
+  // 姓名相关负向词：只拦「姓名 vs 英文名/拼音」这类同义字段，
+  // 不能全局拦含 english 的 label（否则 Spoken English / English Test 永远匹配不上）
+  const NAME_NEGATIVES = /拼音|pinyin|英文名|英文姓名|englishname|缩略|缩写|首字母|全拼|简拼/;
 
   function normalizeText(value) {
     return String(value ?? "")
@@ -59,9 +69,19 @@
     // 紧急联络人字段同理：紧急联络人姓名/手机号会撞本人姓名/手机（name/phone 语义），双向拦截
     const EMERGENCY_RE = /紧急|联络人|联系人/;
     if (EMERGENCY_RE.test(normKey) !== EMERGENCY_RE.test(normLabel)) return false;
-    if (normKey !== normLabel && SEMANTIC_NEGATIVES.test(normLabel)) return false;
+    if (normKey !== normLabel && ["name", "pinyin"].includes(keySemantic) && NAME_NEGATIVES.test(normLabel)) return false;
     // 「最近毕业专业」「最高专业」等汇总字段不是教育段专业：major 语义拒绝此类修饰 label
     if (keySemantic === "major" && normKey !== normLabel && /最近|最高/.test(normLabel)) return false;
+    // 英文姓名四件套严格互斥：First/Last/Chinese/Preferred Name 不能互相串填，
+    // 也防止「姓名」泛语义落到英文 first/last name 字段
+    if (["first_name", "last_name", "chinese_name", "preferred_name"].includes(keySemantic) && fieldSemantic !== keySemantic) return false;
+    if (keySemantic === "name" && ["first_name", "last_name", "chinese_name", "preferred_name"].includes(fieldSemantic)) return false;
+    // Institution 与 Institution (Others) 互斥：有下拉院校时不要把校名填进 Others 文本框
+    if (keySemantic === "school_other" && fieldSemantic !== "school_other") return false;
+    if (keySemantic === "school" && fieldSemantic === "school_other") return false;
+    // 第一/第二志愿业务互斥：Second 的 label 里也含 Most Preferred Business，靠语义拦住
+    if (keySemantic === "business_first" && fieldSemantic === "business_second") return false;
+    if (keySemantic === "business_second" && fieldSemantic === "business_first") return false;
     if (keySemantic && fieldSemantic === keySemantic) {
       return true;
     }

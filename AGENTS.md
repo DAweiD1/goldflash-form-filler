@@ -31,6 +31,7 @@
 - 三列：A=分组名（通用大类：基本信息/英语能力/教育背景/实习经历/项目经历/自我评价；**多段经历复制分组改名**，如「教育背景（硕士）」「实习经历2」）、B=字段名、C=值
 - 字段名与网申表单常用 label 对齐；强类型字段名**必须命中 `FIELD_SEMANTICS` 关键词**才能被语义匹配（姓名/手机/邮箱/出生日期/身份证/籍贯/性别/公司/单位/岗位/职务/证明人/学校/学院/专业/学历/学位/部门/开始时间/结束时间…）
 - 「学校」与「学院」拆两个字段；起止时间拆「开始时间」「结束时间」
+- 英文网申（v1.0.14+）：英文 label 与中文共用同一套 `FIELD_SEMANTICS`。`Employer Name→company`、`Job Title→position`、`Legal First/Last Name→first_name/last_name`、`Institution (Others)→school_other`、`Most/Second Preferred Business→business_first/business_second`、`Expertise and Skills` / `Professional Qualifications` 走文本匹配；英文 radio/select 的值必须与页面 option 文本完全一致。checkbox 组（如 How did you learn about this opportunity?）暂不支持，需手动勾选。
 
 ## 模板字段参考（帮用户配置模板时按此组织）
 
@@ -105,10 +106,11 @@
 
 ## 字段匹配行为（改逻辑前先读）
 
-- `keyMatchesField` 顺序：精确文本 → 文本包含 → 语义；**负向词排除**（拼音/英文等防误填）
+- `keyMatchesField` 顺序：精确文本 → 文本包含 → 语义；**姓名负向词排除**（拼音/英文名等防误填；不再全局拦 `english`，否则 Spoken English 等英文 label 会被误杀）
 - **父母字段、紧急联络人字段与本人字段双向互斥**（`FAMILY_RE` / `EMERGENCY_RE`）：姓名/手机等语义会撞「父亲姓名」「紧急联络人手机号」等同名字段，两边都拦，防止本人值填进亲属框或反填
 - **焦点优先**（content.js `fillValue` 开头）：用户先点过目标输入框时，直接填焦点框，不做页面匹配
 - 语义 special-case：`major` 拒绝「最近/最高」修饰的汇总 label（如「最近毕业专业」）；`degree` 不受此限（「最高学历」要能填）
+- 单选组题干：radio 的 `<label>` 常只包住选项文本，content.js 先向上找 `.control-label / legend` 作为组题干，找不到才退回 `getFieldLabel`（避免把「Permanent」当题干）
 - 多段经历按 DOM 顺序 + 已填跳过；同一分组内条目逐个点
 
 ## 用户报「填不进去/填错」排查顺序
